@@ -10,6 +10,7 @@ import { COLOR_CLASSES } from '@/lib/products'
 import { useCommandPalette } from '@/hooks/useCommandPalette'
 import { useGridContext }    from '@/components/providers'
 import type { GridConfig, ProductConfig } from '@/types'
+import { UpdaterPanel } from './UpdaterPanel'
 
 export default function SettingsPage() {
   const [config,  setConfig]  = useState<GridConfig | null>(null)
@@ -316,6 +317,7 @@ export default function SettingsPage() {
             </div>
           </div>
         )}
+        <div className="mt-6"><UpdaterPanel /></div>
       </main>
       <CommandPalette open={commandOpen} onClose={closeCommand} products={enabledProducts} />
     </>

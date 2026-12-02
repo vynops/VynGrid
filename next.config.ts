@@ -11,6 +11,7 @@ const CSP = [
 ].join('; ')
 
 const nextConfig: NextConfig = {
+  env: { VYNGRID_BUILD_COMMIT: process.env.VYNGRID_BUILD_COMMIT ?? '' },
   async headers() {
     return [
       {

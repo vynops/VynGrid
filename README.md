@@ -386,6 +386,10 @@ For the established VynGrid HTTPS deployment, see [deploy/README-vyngrid-https.m
 
 Back up the `data/` directory on persistent storage. All product URLs are evaluated from the VynGrid server, so `localhost` means the VynGrid host, not the browser running the dashboard.
 
+### Updates
+
+**Settings → About & Updates** shows the installed release and, after a read-only check, the latest signed GitHub release with its added, changed and deleted files. Installation is disabled by default. It needs operator setup, a trusted baseline, and explicit approval by the administrator for each release. See [docs/UPDATER.md](docs/UPDATER.md).
+
 ## Project Structure
 
 ```text

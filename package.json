@@ -6,7 +6,11 @@
     "dev": "next dev -p 3015",
     "build": "next build",
     "start": "next start -p 3015",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --test tests/updater.test.mjs",
+    "release:package": "node scripts/package-release.mjs",
+    "updater:baseline": "node scripts/updater-baseline.mjs",
+    "updater:worker": "node scripts/updater-worker.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
