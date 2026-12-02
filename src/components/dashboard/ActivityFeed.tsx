@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Activity, AlertTriangle, CheckCircle2, ExternalLink, GitMerge, Info, Pause, Play, RefreshCw, Zap } from 'lucide-react'
-import { cn, timeAgo } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { groupEscalationAttempts } from '@/lib/activity'
 import type { ActivityEvent, ActivityResponse } from '@/types'
 
@@ -135,7 +135,7 @@ export function ActivityFeed({ refreshIntervalSeconds }: ActivityFeedProps) {
                 : 'border-surface-700 bg-surface-800 text-slate-400',
             )}
             aria-pressed={isLive}
-            title={isLive ? 'Pause relative time updates' : 'Resume relative time updates'}
+            title={isLive ? 'Pause automatic activity refresh' : 'Resume automatic activity refresh'}
           >
             {isLive ? <Pause size={11} /> : <Play size={11} />}
             {isLive ? 'Live' : 'Paused'}
@@ -226,8 +226,20 @@ export function ActivityFeed({ refreshIntervalSeconds }: ActivityFeedProps) {
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">{event.message}</p>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-2xs text-slate-500">
-                  <time dateTime={event.timestamp} title={new Date(event.timestamp).toLocaleString()}>
-                    {event.action === 'incident.escalate' ? 'Latest attempt: ' : ''}{timeAgo(event.timestamp)}
+                  <time
+                    dateTime={event.timestamp}
+                    title={event.timestampKind === 'date-only' ? 'Date reported by the product; no time was provided'
+                      : event.timestampKind === 'observed' ? 'Time this current alert was observed by VynGrid'
+                      : event.timestampKind === 'approximate' ? 'Approximate timestamp derived from the product-reported age'
+                      : 'Shown in your local time zone'}
+                  >
+                    {event.action === 'incident.escalate' ? 'Latest attempt: '
+                      : event.timestampKind === 'date-only' ? 'Date: '
+                      : event.timestampKind === 'observed' ? 'Observed: '
+                      : event.timestampKind === 'approximate' ? 'Approx.: ' : ''}
+                    {event.timestampKind === 'date-only'
+                      ? new Date(`${event.timestamp.slice(0, 10)}T00:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC' })
+                      : new Date(event.timestamp).toLocaleString()}
                   </time>
                   {event.action === 'incident.escalate' && (event.occurrences ?? 0) > 1 && (
                     <span title="Attempts in the selected time range among records returned by the source; not a lifetime total.">

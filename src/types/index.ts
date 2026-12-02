@@ -72,6 +72,7 @@ export interface ActivityEvent {
   type: 'incident' | 'deployment' | 'alert' | 'resolve' | 'info'
   message: string
   timestamp: string
+  timestampKind?: 'observed' | 'approximate' | 'date-only'
   severity?: 'critical' | 'warning' | 'info'
   source?: string
   action?: string

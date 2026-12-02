@@ -126,6 +126,9 @@ export default function SettingsPage() {
             <div>
               <h1 className="text-lg font-black text-white">Grid Settings</h1>
               <p className="text-xs text-slate-500">Configure product URLs and grid behaviour</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Product URLs and paths are saved to <code className="text-slate-400">config.grid.json</code> on this server. Save Changes before testing.
+              </p>
             </div>
           </div>
           <button

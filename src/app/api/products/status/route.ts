@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { loadGridConfig, getEnabledProducts } from '@/lib/config.server'
 import { readCredential } from '@/lib/credentials.server'
+import { fetchWithProductSession, ProductSessionError } from '@/lib/product-session.server'
 import type { ProductConfig, ProductStatusResult } from '@/types'
 
 export const dynamic = 'force-dynamic'
@@ -47,36 +48,32 @@ function uptimeFor(history: HealthHistory, results: ProductStatusResult[]): Prod
   })
 }
 
-async function checkProduct(
-  id: string,
-  url: string,
-  healthPath: string,
-  loginPath?: string,
-  loginType?: ProductConfig['loginType'],
-): Promise<ProductStatusResult> {
-  const endpoint = `${url}${healthPath}`
+async function checkProduct(product: ProductConfig): Promise<ProductStatusResult> {
+  const { id, url, healthPath, loginPath } = product
+  const endpoint = new URL(healthPath, url).href
   const start    = Date.now()
   try {
-    let cookie = ''
+    let response: Response
     if (loginPath) {
       const credential = readCredential(id)
       if (!credential) return { id, status: 'unknown', latencyMs: null, checkedAt: new Date().toISOString(), message: 'Session credentials required for health check' }
-      const login = productLogin(loginPath, loginType, url, credential.username, credential.password)
-      const loginResponse = await login
-      cookie = getCookieHeader(loginResponse)
-      if (!loginResponse.ok && !cookie) return { id, status: 'offline', latencyMs: Date.now() - start, checkedAt: new Date().toISOString(), message: `Login failed (HTTP ${loginResponse.status})` }
-      if (!cookie) return { id, status: 'offline', latencyMs: Date.now() - start, checkedAt: new Date().toISOString(), message: 'Login returned no session cookie' }
+      response = await fetchWithProductSession(product, credential, endpoint, {
+        signal: AbortSignal.timeout(4000),
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      })
+    } else {
+      response = await fetch(endpoint, {
+        signal: AbortSignal.timeout(4000),
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      })
     }
-    const res = await fetch(endpoint, {
-      signal:  AbortSignal.timeout(4000),
-      cache:   'no-store',
-      headers: { 'Accept': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
-    })
     const latencyMs = Date.now() - start
-    const status    = res.ok ? 'online' : 'degraded'
+    const status    = response.ok ? 'online' : 'degraded'
     let version: string | undefined
     try {
-      const body = await res.json()
+      const body = await response.json()
       version = body?.version ?? body?.v
     } catch {}
     return { id, status, latencyMs, checkedAt: new Date().toISOString(), version }
@@ -86,35 +83,11 @@ async function checkProduct(
     return {
       id,
       status:    isTimeout ? 'degraded' : 'offline',
-      latencyMs: isTimeout ? latencyMs : null,
+      latencyMs: isTimeout || err instanceof ProductSessionError ? latencyMs : null,
       checkedAt: new Date().toISOString(),
       message:   err?.message,
     }
   }
-}
-
-async function productLogin(loginPath: string, loginType: ProductConfig['loginType'], url: string, username: string, password: string): Promise<Response> {
-  if (loginType !== 'nextauth') {
-    return fetch(`${url}${loginPath}`, {
-      method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(4000),
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: username, password }),
-    })
-  }
-  const csrf = await fetch(`${url}/api/auth/csrf`, { cache: 'no-store', signal: AbortSignal.timeout(4000) })
-  const body = await csrf.json() as { csrfToken?: string }
-  return fetch(`${url}/api/auth/callback/credentials`, {
-    method: 'POST', redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(4000),
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', Cookie: getCookieHeader(csrf) },
-    body: new URLSearchParams({ csrfToken: body.csrfToken ?? '', email: username, password, json: 'true' }),
-  })
-}
-
-function getCookieHeader(response: Response): string {
-  const cookies = typeof response.headers.getSetCookie === 'function'
-    ? response.headers.getSetCookie()
-    : (response.headers.get('set-cookie') ?? '').split(/,(?=\s*[^;,]+=)/)
-  return cookies.map(cookie => cookie.split(';')[0]).filter(Boolean).join('; ')
 }
 
 export async function GET() {
@@ -123,7 +96,7 @@ export async function GET() {
     const products = getEnabledProducts(config)
 
     const results = await Promise.all(
-      products.map(p => checkProduct(p.id, p.url, p.healthPath, p.loginPath, p.loginType)),
+      products.map(checkProduct),
     )
 
     return NextResponse.json(uptimeFor(readHistory(), results), {

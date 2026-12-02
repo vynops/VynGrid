@@ -5,10 +5,10 @@
   "products": [
     {
       "id": "vynops",
-      "name": "VynOps",
+      "name": "VynK8s",
       "tagline": "AI-Powered Kubernetes Operations",
-      "url": "http://localhost:3030",
-      "subdomain": "ops",
+      "url": "http://localhost:4030",
+      "subdomain": "k8s",
       "healthPath": "/api/dashboard/summary",
       "activityPath": "/api/incidents",
       "loginPath": "/api/auth",
