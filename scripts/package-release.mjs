@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import { ASSET, packageRelease } from '../src/lib/updater-core.mjs'
 
-const git = args => execFileSync('git', args, { encoding: 'utf8' })
+const git = args => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 if (git(['status', '--porcelain']).trim()) throw new Error('Publish releases only from a clean checkout, including untracked files.')
 const commit = git(['rev-parse', 'HEAD']).trim()
 const names = git(['ls-files', '-z']).split('\0').filter(Boolean)
